@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Arena PvP - Chạy thử</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="hud-header">
+      <div>
+        <h1>ARENA PvP</h1>
+        <p class="sub" id="mode-label">Sảnh chờ - chọn chế độ chơi</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-lobby" class="btn">Sảnh chờ</button>
+        <button id="btn-save" class="btn">Lưu trận</button>
+        <button id="btn-load" class="btn">Tải trận</button>
+        <button id="btn-reset" class="btn btn-primary">Chơi lại</button>
+        <button id="btn-exit" class="btn btn-exit">Thoát (ESC)</button>
+      </div>
+    </header>
+
+    <div class="game-wrap">
+      <canvas id="game" width="960" height="540"></canvas>
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <div class="info-grid">
+      <section class="panel">
+        <h2>Người chơi 1 (Shadow - Đen/Tím)</h2>
+        <ul>
+          <li><span class="key">A / D</span> Di chuyển</li>
+          <li><span class="key">W</span> Nhảy</li>
+          <li><span class="key">S</span> Đỡ (giáp 6 nấc)</li>
+          <li><span class="key">J</span> Đánh thường</li>
+          <li><span class="key">K</span> Gồng hồi năng lượng</li>
+          <li><span class="key">L / U / I</span> Kỹ năng</li>
+          <li><span class="key">O</span> Tuyệt kỹ</li>
+          <li><span class="key">???</span> Có thể tự khám phá thêm tổ hợp phím</li>
+        </ul>
+      </section>
+      <section class="panel" id="panel-p2">
+        <h2 id="panel-p2-title">Người chơi 2 (Đỏ)</h2>
+        <ul id="panel-p2-human">
+          <li><span class="key">Mũi tên</span> Di chuyển / Nhảy / Đỡ</li>
+          <li><span class="key">1</span> Đánh thường <span style="opacity:.7">|</span> <span class="key">2</span> Gồng</li>
+          <li><span class="key">3 / 4 / 5</span> Kỹ năng</li>
+          <li><span class="key">6</span> Tuyệt kỹ</li>
+          <li><span class="key">???</span> Có thể tự khám phá thêm tổ hợp phím</li>
+        </ul>
+        <div id="panel-p2-bot" class="bot-note" style="display:none;">
+          <p>🤖 P2 đang do <b>BOT</b> điều khiển.</p>
+          <p id="bot-diff-label">Độ khó: Bình thường</p>
+          <p>Bấm <b>ESC</b> để về sảnh chờ.</p>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Luật trận</h2>
+        <ul>
+          <li><span class="key">Thể thức</span> 3 hiệp, thắng 2 hiệp là thắng</li>
+          <li><span class="key">Choáng</span> Dính đủ số đòn sẽ bị choáng (ngưỡng tăng dần)</li>
+          <li><span class="key">Giáp</span> Đỡ tốn giáp; hết giáp mà đỡ trúng sẽ choáng</li>
+          <li><span class="key">ESC</span> Thoát về sảnh chờ</li>
+        </ul>
+        <p class="note">Một số cơ chế/combo ẩn để người chơi tự khám phá.</p>
+      </section>
+    </div>
+  </div>
+
+  <!-- LOBBY / MAIN MENU -->
+  <div id="lobby" class="lobby">
+    <canvas id="lobby-bg" class="lobby-bg" width="1600" height="900"></canvas>
+    <div class="lobby-shell">
+      <div class="lobby-brand">
+        <p class="lobby-tag">⚔ ARENA FIGHTER ⚔</p>
+        <h1 class="lobby-title">ĐẠI CHIẾN</h1>
+        <p class="lobby-desc">Chọn chế độ và vào trận. Lửa • Sét • Băng</p>
+      </div>
+
+      <div class="menu-bars">
+        <!-- 1. Đánh với BOT -->
+        <div class="menu-bar" id="bar-bot">
+          <button class="menu-bar-head" data-toggle="bot">
+            <span class="menu-bar-icon">🤖</span>
+            <span class="menu-bar-title">Đánh với BOT</span>
+            <span class="menu-bar-sub">Chọn độ khó rồi vào đấu</span>
+            <span class="menu-bar-arrow" id="arrow-bot">▸</span>
+          </button>
+          <div class="menu-bar-body" id="body-bot">
+            <div class="diff-row">
+              <button class="diff-btn" data-diff="easy">
+                <span class="diff-name">DỄ</span>
+                <span class="diff-desc">Cho người mới</span>
+              </button>
+              <button class="diff-btn active" data-diff="normal">
+                <span class="diff-name">BÌNH THƯỜNG</span>
+                <span class="diff-desc">Cân bằng</span>
+              </button>
+              <button class="diff-btn" data-diff="hard">
+                <span class="diff-name">KHÓ</span>
+                <span class="diff-desc">Phản xạ nhanh</span>
+              </button>
+              <button class="diff-btn diff-hell" data-diff="hell">
+                <span class="diff-name">ĐỊA NGỤC</span>
+                <span class="diff-desc">Rất hung hãn</span>
+              </button>
+            </div>
+            <button id="btn-start-bot" class="start-btn start-btn-fire">VÀO TRẬN vs BOT</button>
+          </div>
+        </div>
+
+        <!-- 2. 2 người chơi -->
+        <div class="menu-bar" id="bar-pvp">
+          <button class="menu-bar-head" data-toggle="pvp">
+            <span class="menu-bar-icon">👥</span>
+            <span class="menu-bar-title">2 Người chơi</span>
+            <span class="menu-bar-sub">Cùng 1 bàn phím • P1 vs P2</span>
+            <span class="menu-bar-arrow" id="arrow-pvp">▸</span>
+          </button>
+          <div class="menu-bar-body" id="body-pvp">
+            <p class="menu-hint">P1: WASD + J/K/L/U/I/O &nbsp;|&nbsp; P2: Mũi tên + 1/2/3/4/5/6</p>
+            <button id="btn-start-pvp" class="start-btn start-btn-ice">VÀO TRẬN 2 NGƯỜI</button>
+          </div>
+        </div>
+
+        <!-- 3. Cài đặt -->
+        <div class="menu-bar" id="bar-settings">
+          <button class="menu-bar-head" data-toggle="settings">
+            <span class="menu-bar-icon">⚙️</span>
+            <span class="menu-bar-title">Cài đặt</span>
+            <span class="menu-bar-sub">Âm thanh & gán phím</span>
+            <span class="menu-bar-arrow" id="arrow-settings">▸</span>
+          </button>
+          <div class="menu-bar-body" id="body-settings">
+            <div class="settings-grid">
+              <div class="setting-block">
+                <h3>Âm thanh</h3>
+                <label class="setting-row">
+                  <span>Âm lượng tổng</span>
+                  <input type="range" id="opt-volume" min="0" max="100" value="70" />
+                  <span id="opt-volume-val" class="setting-val">70%</span>
+                </label>
+                <label class="setting-row">
+                  <span>Hiệu ứng (SFX)</span>
+                  <input type="checkbox" id="opt-sfx" checked />
+                </label>
+                <p class="setting-note">* Âm thanh hiệu ứng đơn giản (WebAudio) sẽ được áp dụng khi đánh/chiêu.</p>
+              </div>
+              <div class="setting-block">
+                <h3>Gán phím (P1)</h3>
+                <div class="keybind-grid">
+                  <label>Trái <input class="keybind-input" data-bind="p1_left" maxlength="16" /></label>
+                  <label>Phải <input class="keybind-input" data-bind="p1_right" maxlength="16" /></label>
+                  <label>Nhảy <input class="keybind-input" data-bind="p1_up" maxlength="16" /></label>
+                  <label>Đỡ <input class="keybind-input" data-bind="p1_down" maxlength="16" /></label>
+                  <label>Đánh thường <input class="keybind-input" data-bind="p1_light" maxlength="16" /></label>
+                  <label>Gồng <input class="keybind-input" data-bind="p1_charge" maxlength="16" /></label>
+                  <label>Lướt <input class="keybind-input" data-bind="p1_dash" maxlength="16" /></label>
+                  <label>Đánh xa <input class="keybind-input" data-bind="p1_shot" maxlength="16" /></label>
+                  <label>Chiêu lớn <input class="keybind-input" data-bind="p1_heavy" maxlength="16" /></label>
+                  <label>Combo <input class="keybind-input" data-bind="p1_combo" maxlength="16" /></label>
+                </div>
+                <div class="setting-actions">
+                  <button id="btn-save-bindings" class="mini-btn">Lưu phím</button>
+                  <button id="btn-reset-bindings" class="mini-btn mini-btn-dim">Mặc định</button>
+                </div>
+                <p class="setting-note">Nhấn vào ô rồi bấm phím muốn gán. (Áp dụng cho P1)</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Tùy chỉnh đấu -->
+        <div class="menu-bar" id="bar-custom">
+          <button class="menu-bar-head" data-toggle="custom">
+            <span class="menu-bar-icon">🛠️</span>
+            <span class="menu-bar-title">Tùy chỉnh đấu</span>
+            <span class="menu-bar-sub">Máu/Thời gian vô hạn, chọn phông nền</span>
+            <span class="menu-bar-arrow" id="arrow-custom">▸</span>
+          </button>
+          <div class="menu-bar-body" id="body-custom">
+            <div class="settings-grid">
+              <div class="setting-block">
+                <h3>Luật trận</h3>
+                <label class="setting-row">
+                  <span>Máu vô hạn (HP)</span>
+                  <input type="checkbox" id="opt-inf-hp" />
+                </label>
+                <label class="setting-row">
+                  <span>Thời gian vô hạn</span>
+                  <input type="checkbox" id="opt-inf-time" />
+                </label>
+                <p class="setting-note">Bật/tắt trước khi vào trận. Áp dụng cho cả 2 bên.</p>
+              </div>
+              <div class="setting-block">
+                <h3>Phông nền PvP</h3>
+                <div class="bg-pick-row" id="bg-pick-row">
+                  <button class="bg-pick active" data-bg="forest">Rừng</button>
+                  <button class="bg-pick" data-bg="volcano">Núi lửa</button>
+                  <button class="bg-pick" data-bg="ice">Băng giá</button>
+                  <button class="bg-pick" data-bg="night">Đêm sét</button>
+                </div>
+                <p class="setting-note">Chọn phông nền cho trận đấu.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Hướng dẫn chơi -->
+        <div class="menu-bar" id="bar-guide">
+          <button class="menu-bar-head" data-toggle="guide">
+            <span class="menu-bar-icon">📖</span>
+            <span class="menu-bar-title">Hướng dẫn chơi</span>
+            <span class="menu-bar-sub">Phím điều khiển & mẹo chiến đấu</span>
+            <span class="menu-bar-arrow" id="arrow-guide">▸</span>
+          </button>
+          <div class="menu-bar-body" id="body-guide">
+            <div class="guide-grid">
+              <div class="setting-block">
+                <h3>P1 (Người chơi 1)</h3>
+                <div class="guide-list">
+                  <div><span class="gkey">A / D</span> Di chuyển</div>
+                  <div><span class="gkey">W</span> Nhảy</div>
+                  <div><span class="gkey">S</span> Đỡ (giáp 6 nấc)</div>
+                  <div><span class="gkey">S+S</span> Rớt xuống từ lá/bệ</div>
+                  <div><span class="gkey">J</span> Đánh thường</div>
+                  <div><span class="gkey">K</span> Gồng (giữ để hồi năng lượng)</div>
+                  <div><span class="gkey">L</span> Lướt</div>
+                  <div><span class="gkey">U</span> Đánh xa</div>
+                  <div><span class="gkey">I</span> Chiêu lớn</div>
+                  <div><span class="gkey">O</span> Tuyệt kỹ</div>
+                  <div><span class="gkey">???</span> Tự khám phá tổ hợp phím / combo</div>
+                </div>
+              </div>
+              <div class="setting-block">
+                <h3>P2 (Người chơi 2 / phím khi chơi 2 người)</h3>
+                <div class="guide-list">
+                  <div><span class="gkey">← / →</span> Di chuyển</div>
+                  <div><span class="gkey">↑</span> Nhảy</div>
+                  <div><span class="gkey">↓</span> Đỡ (giáp 6 nấc)</div>
+                  <div><span class="gkey">↓↓</span> Rớt xuống từ lá/bệ</div>
+                  <div><span class="gkey">1</span> Đánh thường</div>
+                  <div><span class="gkey">2</span> Gồng (giữ để hồi năng lượng)</div>
+                  <div><span class="gkey">3</span> Lướt</div>
+                  <div><span class="gkey">4</span> Đánh xa</div>
+                  <div><span class="gkey">5</span> Chiêu lớn</div>
+                  <div><span class="gkey">6</span> Tuyệt kỹ</div>
+                  <div><span class="gkey">???</span> Tự khám phá tổ hợp phím / combo</div>
+                </div>
+              </div>
+            </div>
+            <div class="guide-tips">
+              <span><b>Giáp:</b> 6 nấc xám, đỡ trúng mất 1 nấc.</span>
+              <span><b>Hết giáp:</b> đỡ trúng sẽ bị choáng.</span>
+              <span><b>Phá đỡ (S+J):</b> làm mất giáp đối thủ.</span>
+              <span><b>Rớt bệ:</b> đứng trên lá/cành, bấm <b>S+S</b> (P2: <b>↓↓</b>) để rớt xuống.</span>
+              <span><b>Tuyệt kỹ (S+O):</b> cần đầy 3 thanh năng lượng.</span>
+              <span><b>Choáng:</b> dính đủ số đòn sẽ bị choáng, ngưỡng tăng dần.</span><span><b>Vào trận:</b> bấm <b>ESC</b> để thoát về sảnh chờ.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lobby-footer">
+        <span>Trong trận bấm ESC để thoát về sảnh chờ</span>
+        <span id="lobby-config-summary" class="lobby-config-summary">Phông nền: Rừng • HP: thường • Thời gian: thường</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="match-end-screen" class="match-end-screen" aria-hidden="true">
+    <div class="match-end-effects" aria-hidden="true">
+      <div class="escape-smoke"></div>
+      <div class="escape-fire"></div>
+    </div>
+    <div class="match-end-content" role="dialog" aria-modal="true" aria-labelledby="match-end-title">
+      <h2 id="match-end-title">MATCH COMPLETE</h2>
+      <p id="match-end-subtitle">Choose your next move</p>
+      <div class="match-end-actions">
+        <button id="btn-match-continue" class="match-end-btn" type="button">Continue</button>
+        <button id="btn-match-home" class="match-end-btn" type="button">Home</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/background.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/skills.js"></script>
+  <script src="js/character.js"></script>
+  <script src="js/save.js"></script>
+  <script src="js/bot.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
